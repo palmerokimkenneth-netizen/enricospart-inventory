@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enricos Inventory System</title>
+  <style>
+    :root {
+      --primary: #123a7a;
+      --primary-hover: #0d2a59;
+      --bg: #f4f6fb;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+      --orange: #c2410c;
+      --orange-bg: #fff7ed;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 50px; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,.15);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    header p { opacity: 0.85; font-size: 13px; margin-top: 2px; }
+
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 18px; }
+
+    /* Dashboard Stats Grid */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: var(--card-bg); padding: 18px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.04); border: 1px solid var(--border); }
+    .card h4 { color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+    .card h2 { margin-top: 6px; color: var(--primary); font-size: 24px; font-weight: 700; }
+
+    /* Tabs Navigation */
+    .tabs { display: flex; gap: 8px; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .tab-btn {
+      padding: 10px 18px; border: none; background: transparent; font-size: 14px; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Toolbar & Search Controls */
+    .toolbar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-input, .select-input {
+      padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; background: #fff;
+    }
+    .search-input { flex: 1; min-width: 200px; }
+    .search-input:focus, .select-input:focus { border-color: var(--primary); }
+
+    /* Buttons */
+    .btn { padding: 9px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-danger-outline { background: #fff; border: 1px solid var(--red); color: var(--red); }
+    .btn-danger-outline:hover { background: var(--red-bg); }
+    
+    .btn-in { background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; padding: 5px 10px; }
+    .btn-in:hover { background: #dcfce7; }
+    .btn-out { background: var(--orange-bg); color: var(--orange); border: 1px solid #fed7aa; padding: 5px 10px; }
+    .btn-out:hover { background: #ffedd5; }
+    .btn-edit { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); padding: 5px 10px; }
+    .btn-edit:hover { background: #e2e8f0; }
+    .btn-delete { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; padding: 5px 10px; }
+    .btn-delete:hover { background: #fee2e2; }
+
+    /* Data Tables */
+    .table-container { background: var(--card-bg); border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.04); border: 1px solid var(--border); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { background: #f8fafc; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Badges */
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; }
+    .badge-orange { background: var(--orange-bg); color: var(--orange); border: 1px solid #fed7aa; }
+    .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; }
+
+    /* Modal Overlay & Card */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+    .modal {
+      background: #fff; width: 100%; max-width: 480px; padding: 24px;
+      border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      transform: translateY(-15px); transition: transform 0.2s;
+    }
+    .modal-overlay.active .modal { transform: translateY(0); }
+    .modal h3 { margin-bottom: 16px; color: var(--primary); font-size: 18px; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group.full { grid-column: span 2; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+    .empty-msg { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+    .actions-cell { display: flex; gap: 4px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>🏍 Enricos Motorcycle Parts</h1>
+      <p>Custom Inventory Management System</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="exportData()">Export Backup</button>
+      <button class="btn btn-outline" onclick="triggerImport()">Import Backup</button>
+      <button class="btn btn-danger-outline" onclick="clearAllData()">Clear All Data</button>
+      <input type="file" id="importFile" style="display:none;" onchange="importData(event)" accept=".json">
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Real-Time Metrics -->
+    <div class="cards">
+      <div class="card"><h4>Total SKUs</h4><h2 id="totalProducts">0</h2></div>
+      <div class="card"><h4>Total Units in Stock</h4><h2 id="totalStock">0</h2></div>
+      <div class="card"><h4>Total Stock Value</h4><h2 id="totalValue">₱0.00</h2></div>
+      <div class="card"><h4>Low Stock Items</h4><h2 id="lowStock">0</h2></div>
+      <div class="card"><h4>Out of Stock</h4><h2 id="outStock">0</h2></div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('inventoryTab', this)">Inventory Directory</button>
+      <button class="tab-btn" onclick="switchTab('alertsTab', this)">Low Stock Alerts</button>
+      <button class="tab-btn" onclick="switchTab('historyTab', this)">Audit & Movement Log</button>
+    </div>
+
+    <!-- TAB 1: Inventory Directory -->
+    <div id="inventoryTab" class="tab-content active">
+      <div class="toolbar">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search by name, brand, or SKU...">
+        <select id="categoryFilter" class="select-input" onchange="render()">
+          <option value="All">All Categories</option>
+          <option value="Engine">Engine Parts</option>
+          <option value="Brakes">Braking System</option>
+          <option value="Electrical">Electrical & Ignition</option>
+          <option value="Fluids">Oils & Fluids</option>
+          <option value="Tires">Tires & Wheels</option>
+          <option value="Accessories">Accessories</option>
+          <option value="Other">Other / General</option>
+        </select>
+        <button class="btn btn-primary" onclick="openProductModal()">+ Add First SKU</button>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Product Name</th>
+              <th>Brand</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock Level</th>
+              <th>Status</th>
+              <th style="text-align: right;">Operations</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTable"></tbody>
+        </table>
+        <div id="emptyMessage" class="empty-msg" style="display: block;">No items encoded yet. Click "+ Add First SKU" to start entering your items!</div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Low Stock Alerts -->
+    <div id="alertsTab" class="tab-content">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Current Stock</th>
+              <th>Min Threshold</th>
+              <th>Status</th>
+              <th style="text-align: right;">Quick Restock</th>
+            </tr>
+          </thead>
+          <tbody id="alertsTable"></tbody>
+        </table>
+        <div id="emptyAlertsMessage" class="empty-msg" style="display: block;">No low stock alerts right now.</div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Audit & Movement History -->
+    <div id="historyTab" class="tab-content">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Type</th>
+              <th>Product Name</th>
+              <th>Qty Shift</th>
+              <th>Reason / Note</th>
+            </tr>
+          </thead>
+          <tbody id="historyTable"></tbody>
+        </table>
+        <div id="emptyHistoryMessage" class="empty-msg" style="display: block;">No stock movements recorded yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Product -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal">
+      <h3 id="productModalTitle">Add New Part</h3>
+      <form id="productForm" onsubmit="handleProductSubmit(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="sku">SKU Code / Part #</label>
+            <input type="text" id="sku" required placeholder="e.g. YAM-001">
+          </div>
+          <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" required>
+              <option value="Engine">Engine Parts</option>
+              <option value="Brakes">Braking System</option>
+              <option value="Electrical">Electrical & Ignition</option>
+              <option value="Fluids">Oils & Fluids</option>
+              <option value="Tires">Tires & Wheels</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Other">Other / General</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="prodName">Product Name</label>
+            <input type="text" id="prodName" required placeholder="e.g. Front Brake Pad">
+          </div>
+          <div class="form-group">
+            <label for="prodBrand">Brand</label>
+            <input type="text" id="prodBrand" required placeholder="e.g. Yamaha / Generic">
+          </div>
+          <div class="form-group">
+            <label for="prodPrice">Price (₱)</label>
+            <input type="number" id="prodPrice" step="0.01" min="0" required placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label for="minStock">Min Threshold (Low Alert)</label>
+            <input type="number" id="minStock" min="1" value="5" required>
+          </div>
+          <div class="form-group" id="initialStockGroup">
+            <label for="prodStock">Initial Stock Level</label>
+            <input type="number" id="prodStock" min="0" value="0" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('productModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save SKU</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Stock In / Stock Out Movement -->
+  <div class="modal-overlay" id="movementModal">
+    <div class="modal">
+      <h3 id="movementModalTitle">Adjust Stock</h3>
+      <form id="movementForm" onsubmit="handleMovementSubmit(event)">
+        <p id="movementProductLabel" style="font-weight: 600; font-size: 14px; margin-bottom: 12px; color: var(--primary);"></p>
+        <div class="form-group">
+          <label for="qtyChange">Quantity</label>
+          <input type="number" id="qtyChange" min="1" required placeholder="Enter unit quantity">
+        </div>
+        <div class="form-group">
+          <label for="reason">Note / Reason</label>
+          <input type="text" id="reason" placeholder="e.g. New Stock Delivery, Walk-in Sale, Damaged Item" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('movementModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="movementSubmitBtn">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // System State & Browser Local Storage Persistence
+    let products = JSON.parse(localStorage.getItem("mp_custom_products")) || [];
+    let logs = JSON.parse(localStorage.getItem("mp_custom_logs")) || [];
+
+    let editingIndex = null;
+    let activeMovementIndex = null;
+    let activeMovementType = null;
+
+    function saveStorage() {
+      localStorage.setItem("mp_custom_products", JSON.stringify(products));
+      localStorage.setItem("mp_custom_logs", JSON.stringify(logs));
+    }
+
+    function addLog(type, name, change, reason) {
+      logs.unshift({
+        timestamp: new Date().toLocaleString(),
+        type, name, change, reason
+      });
+      saveStorage();
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      render();
+    }
+
+    function render() {
+      const search = document.getElementById("searchInput").value.toLowerCase().trim();
+      const selectedCategory = document.getElementById("categoryFilter").value;
+
+      const inventoryTable = document.getElementById("inventoryTable");
+      const alertsTable = document.getElementById("alertsTable");
+      const historyTable = document.getElementById("historyTable");
+
+      inventoryTable.innerHTML = "";
+      alertsTable.innerHTML = "";
+      historyTable.innerHTML = "";
+
+      let totalStockUnits = 0;
+      let totalStockValue = 0;
+      let lowCount = 0;
+      let outCount = 0;
+      let visibleCount = 0;
+      let alertCount = 0;
+
+      // 1. Inventory Directory
+      products.forEach((p, index) => {
+        const itemPrice = parseFloat(p.price) || 0;
+        const itemStock = parseInt(p.stock, 10) || 0;
+
+        totalStockUnits += itemStock;
+        totalStockValue += itemStock * itemPrice;
+        
+        const isOut = itemStock <= 0;
+        const isLow = itemStock > 0 && itemStock <= p.minStock;
+
+        if (isOut) outCount++;
+        else if (isLow) lowCount++;
+
+        const matchesSearch = p.name.toLowerCase().includes(search) || 
+                              p.brand.toLowerCase().includes(search) || 
+                              p.sku.toLowerCase().includes(search);
+        const matchesCategory = selectedCategory === "All" || p.category === selectedCategory;
+
+        if (matchesSearch && matchesCategory) {
+          visibleCount++;
+
+          let badge = `<span class="badge badge-green">Healthy</span>`;
+          if (isOut) badge = `<span class="badge badge-red">Out of Stock</span>`;
+          else if (isLow) badge = `<span class="badge badge-orange">Low Stock</span>`;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><code>${p.sku}</code></td>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.brand}</td>
+            <td>${p.category}</td>
+            <td><strong>₱${itemPrice.toFixed(2)}</strong></td>
+            <td><strong>${p.stock}</strong> units</td>
+            <td>${badge}</td>
+            <td class="actions-cell">
+              <button class="btn btn-in" title="Stock In" onclick="openMovementModal(${index}, 'IN')">+ In</button>
+              <button class="btn btn-out" title="Stock Out" onclick="openMovementModal(${index}, 'OUT')">- Out</button>
+              <button class="btn btn-edit" onclick="openProductModal(${index})">Edit</button>
+              <button class="btn btn-delete" onclick="deleteProduct(${index})">Del</button>
+            </td>
+          `;
+          inventoryTable.appendChild(tr);
+        }
+
+        // 2. Low Stock Alerts
+        if (isOut || isLow) {
+          alertCount++;
+          const atr = document.createElement("tr");
+          atr.innerHTML = `
+            <td><code>${p.sku}</code></td>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.category}</td>
+            <td>₱${itemPrice.toFixed(2)}</td>
+            <td><strong>${p.stock}</strong> units</td>
+            <td>${p.minStock} units</td>
+            <td>${isOut ? '<span class="badge badge-red">Out of Stock</span>' : '<span class="badge badge-orange">Low Stock</span>'}</td>
+            <td style="text-align: right;">
+              <button class="btn btn-in" onclick="openMovementModal(${index}, 'IN')">+ Restock Item</button>
+            </td>
+          `;
+          alertsTable.appendChild(atr);
+        }
+      });
+
+      // 3. Movement Log
+      logs.slice(0, 50).forEach(log => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><small>${log.timestamp}</small></td>
+          <td><strong>${log.type}</strong></td>
+          <td>${log.name}</td>
+          <td><code>${log.change}</code></td>
+          <td>${log.reason}</td>
+        `;
+        historyTable.appendChild(tr);
+      });
+
+      // Metrics
+      document.getElementById("totalProducts").innerText = products.length;
+      document.getElementById("totalStock").innerText = totalStockUnits;
+      document.getElementById("totalValue").innerText = "₱" + totalStockValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("lowStock").innerText = lowCount;
+      document.getElementById("outStock").innerText = outCount;
+
+      document.getElementById("emptyMessage").style.display = visibleCount === 0 ? "block" : "none";
+      document.getElementById("emptyAlertsMessage").style.display = alertCount === 0 ? "block" : "none";
+      document.getElementById("emptyHistoryMessage").style.display = logs.length === 0 ? "block" : "none";
+
+      saveStorage();
+    }
+
+    function openProductModal(index = null) {
+      editingIndex = index;
+      const initialStockGroup = document.getElementById("initialStockGroup");
+      
+      if (index !== null) {
+        const p = products[index];
+        document.getElementById("productModalTitle").innerText = "Edit Product";
+        document.getElementById("sku").value = p.sku;
+        document.getElementById("category").value = p.category;
+        document.getElementById("prodName").value = p.name;
+        document.getElementById("prodBrand").value = p.brand;
+        document.getElementById("prodPrice").value = p.price || 0;
+        document.getElementById("minStock").value = p.minStock;
+        initialStockGroup.style.display = "none";
+      } else {
+        document.getElementById("productModalTitle").innerText = "Add New SKU";
+        document.getElementById("productForm").reset();
+        initialStockGroup.style.display = "block";
+      }
+      document.getElementById("productModal").classList.add("active");
+    }
+
+    function openMovementModal(index, type) {
+      activeMovementIndex = index;
+      activeMovementType = type;
+      const p = products[index];
+
+      document.getElementById("movementModalTitle").innerText = type === 'IN' ? 'Stock In (Receive Inventory)' : 'Stock Out (Dispatch / Sale)';
+      document.getElementById("movementProductLabel").innerText = `${p.sku} - ${p.name} (Current Stock: ${p.stock})`;
+      document.getElementById("movementForm").reset();
+      document.getElementById("movementModal").classList.add("active");
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove("active");
+      editingIndex = null;
+      activeMovementIndex = null;
+      activeMovementType = null;
+    }
+
+    function handleProductSubmit(e) {
+      e.preventDefault();
+      const sku = document.getElementById("sku").value.trim();
+      const category = document.getElementById("category").value;
+      const name = document.getElementById("prodName").value.trim();
+      const brand = document.getElementById("prodBrand").value.trim();
+      const price = parseFloat(document.getElementById("prodPrice").value) || 0;
+      const minStock = parseInt(document.getElementById("minStock").value, 10) || 5;
+
+      if (editingIndex !== null) {
+        products[editingIndex] = { ...products[editingIndex], sku, category, name, brand, price, minStock };
+        addLog("Product Edit", name, "N/A", "Updated product specs & price");
+      } else {
+        const stock = parseInt(document.getElementById("prodStock").value, 10) || 0;
+        const newProduct = { id: "SKU-" + Date.now(), sku, category, name, brand, price, stock, minStock };
+        products.push(newProduct);
+        addLog("New SKU", name, `+${stock}`, "Initial inventory entry");
+      }
+
+      closeModal('productModal');
+      render();
+    }
+
+    function handleMovementSubmit(e) {
+      e.preventDefault();
+      if (activeMovementIndex === null) return;
+
+      const p = products[activeMovementIndex];
+      const qty = parseInt(document.getElementById("qtyChange").value, 10);
+      const reason = document.getElementById("reason").value.trim();
+
+      if (activeMovementType === 'OUT' && qty > p.stock) {
+        alert("Operation failed: Insufficient stock available.");
+        return;
+      }
+
+      if (activeMovementType === 'IN') {
+        p.stock += qty;
+        addLog("Stock IN", p.name, `+${qty}`, reason);
+      } else {
+        p.stock -= qty;
+        addLog("Stock OUT", p.name, `-${qty}`, reason);
+      }
+
+      closeModal('movementModal');
+      render();
+    }
+
+    function deleteProduct(index) {
+      const p = products[index];
+      if (confirm(`Remove item "${p.name}" (${p.sku}) permanently?`)) {
+        addLog("Deleted SKU", p.name, `-${p.stock}`, "Product removed from system");
+        products.splice(index, 1);
+        render();
+      }
+    }
+
+    function clearAllData() {
+      if (confirm("Are you sure you want to clear ALL inventory and logs? Make sure to export a backup first if needed.")) {
+        products = [];
+        logs = [];
+        saveStorage();
+        render();
+      }
+    }
+
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ products, logs }, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `motoparts_backup_${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    function triggerImport() { document.getElementById('importFile').click(); }
+
+    function importData(event) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported.products && Array.isArray(imported.products)) {
+            products = imported.products;
+            logs = imported.logs || [];
+            render();
+            alert("Backup imported successfully!");
+          }
+        } catch (err) {
+          alert("Invalid backup file format.");
+        }
+      };
+      reader.readAsText(event.target.files[0]);
+    }
+
+    document.getElementById("searchInput").addEventListener("input", render);
+
+    // Render initially
+    render();
+  </script>
+</body>
+</html>
